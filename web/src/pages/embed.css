@@ -1,12 +1,16 @@
 body.em-body {
   background: transparent;
+  display: grid;
+  place-items: start center;
 }
 .em {
   display: grid;
   gap: 12px;
   box-sizing: border-box;
   width: 100%;
-  min-height: 100vh;
+  max-width: 460px;
+  min-height: min(100vh, 480px);
+  margin: 0 auto;
   padding: 16px 18px;
   border-radius: 16px;
   background: var(--k-card);

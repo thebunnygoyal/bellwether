@@ -42,6 +42,7 @@ export default function AutopilotPage() {
     return (
       <div className="page">
         {error && <div className="notice err">RPC error: {error}</div>}
+        <div className="notice">Reading the Autopilot on Lasna and the maker on Unichain. This takes a few seconds on first paint.</div>
         <Skeleton h={150} n={1} />
         <Skeleton h={300} />
       </div>

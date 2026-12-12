@@ -157,7 +157,7 @@ function Shell() {
   const [q, setQ] = useState("");
   const [, title, sub] = TITLES.find(([r]) => r.test(loc.pathname)) ?? TITLES[0];
   const { markets } = useMarkets(10000);
-  const openN = markets?.filter((m) => m.status === "Open").length;
+  const openN = markets?.filter((m) => m.status === "Open" || m.status === "Closed").length;
   const days = fuel?.burn ? fuel.bal / fuel.burn : undefined;
 
   useEffect(() => {
@@ -579,7 +579,16 @@ function AutopilotStrip() {
           </Link>
         </span>
       </div>
-      {!ap ? <Skeleton h={36} n={3} /> : <RoundsTimeline rounds={rounds} now={now} hours={6} />}
+      {!ap ? (
+        <>
+          <p className="foot-note" style={{ marginTop: 0 }}>
+            Reading the Autopilot on Lasna. First paint takes a few seconds.
+          </p>
+          <Skeleton h={36} n={3} />
+        </>
+      ) : (
+        <RoundsTimeline rounds={rounds} now={now} hours={6} />
+      )}
       <div className="foot-note">Rounds open and close themselves. No server: Lasna takes a Chainlink print from Base and opens each round on Unichain.</div>
     </section>
   );
@@ -1586,39 +1595,42 @@ function Proof() {
                   <th>Loop</th>
                   <th>Sniper</th>
                   <th className="r">LP loss</th>
-                  <th />
-                </tr>
+                  <th />                </tr>
               </thead>
               <tbody>
                 {runs.map((r, i) => (
                   <tr key={`${r.marketId}-${i}`}>
-                    <td className="muted">{i + 1}</td>
-                    <td>
+                    <td className="muted" data-label="Round">
+                      {i + 1}
+                    </td>
+                    <td data-label="Market">
                       <Link to={`/app/markets/${r.marketId}`}>#{r.marketId}</Link>
                     </td>
-                    <td>
+                    <td data-label="Type">
                       <span className={`chip ${r.delay ? "hotchip" : "ghost"}`}>{r.delay ? `${r.delay}s delay` : "instant"}</span>
                     </td>
-                    <td>
+                    <td data-label="Answer (Base)">
                       <TxLink c="base" h={r.txs?.origin} />
                     </td>
-                    <td>
+                    <td data-label="react() (Lasna)">
                       <TxLink c="lasna" h={r.txs?.reactive} />
                     </td>
-                    <td>
+                    <td data-label="Closed (Unichain)">
                       <TxLink c="uni" h={r.txs?.callback} />
                     </td>
-                    <td>
+                    <td data-label="Loop">
                       <span className="loopbar">
                         <i style={{ width: `${(r.latency!.chainLoopS / 5) * 100}%` }} />
                         <b className="mono">{r.latency!.chainLoopS}s</b>
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Sniper">
                       <span className={`chip ${r.snipe?.outcome === "filled" ? "no" : "yes"}`}>{r.snipe?.outcome}</span>
                     </td>
-                    <td className={`r mono ${r.snipe?.lpLoss ? "neg" : "muted"}`}>{r.snipe?.lpLoss ? `−${(r.snipe.lpLoss / 1e6).toFixed(2)}` : "0.00"}</td>
-                    <td>
+                    <td className={`r mono ${r.snipe?.lpLoss ? "neg" : "muted"}`} data-label="LP loss">
+                      {r.snipe?.lpLoss ? `−${(r.snipe.lpLoss / 1e6).toFixed(2)}` : "0.00"}
+                    </td>
+                    <td data-label="Replay">
                       <Link to={`/app/replay/${r.marketId}`} className="icon-btn" title="Replay this round" aria-label={`Replay market ${r.marketId}`}>
                         <I n="play" s={13} />
                       </Link>
