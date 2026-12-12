@@ -1,0 +1,88 @@
+/* Bellwether brand tokens. One dark theme, one accent, shared by landing and dashboard. */
+:root {
+  --k-bg: #0d0e0d;
+  --k-card: #151615;
+  --k-raise: #1c1e1c;
+  --k-raise-2: #252725;
+  --k-line: #232523;
+  --k-line-2: #333633;
+  --k-ink: #eceeec;
+  --k-ink-2: #a4a8a5;
+  --k-ink-3: #6b706c;
+  --k-ink-4: #3a3d3b;
+  --k-mint: #dbe6e3;
+  --k-mint-ink: #161a19;
+
+  --accent: #7c5cff;
+  --accent-2: #ff8a5c;
+  --accent-soft: rgba(255, 90, 31, 0.12);
+  --on-accent: #160b06;
+  --yes: #4ade80;
+  --yes-soft: rgba(74, 222, 128, 0.12);
+  --no: #fb7185;
+  --no-soft: rgba(251, 113, 133, 0.12);
+  --c-base: #3b7bff;
+  --c-reactive: #8b6cff;
+  --c-uni: #ff4fae;
+  --warn: #f5b942;
+
+  /* legacy names used by shared components */
+  --bg: var(--k-bg);
+  --surface: var(--k-card);
+  --surface-2: var(--k-raise);
+  --ink: var(--k-ink);
+  --ink-2: var(--k-ink-2);
+  --ink-3: var(--k-ink-3);
+  --line: var(--k-line);
+
+  --radius: 18px;
+  --display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+body {
+  background: var(--k-bg);
+  color: var(--k-ink);
+  font: 14px/1.5 var(--display);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+a {
+  color: inherit;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+.muted {
+  color: var(--k-ink-3);
+}
+.ink2 {
+  color: var(--k-ink-2);
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}

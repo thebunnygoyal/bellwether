@@ -1,0 +1,263 @@
+<p align="center">
+  <a href="https://bellwether-phantom2911s-projects.vercel.app"><img src="docs/logo.svg" alt="Bellwether" width="88"></a>
+</p>
+
+<h1 align="center">Bellwether</h1>
+
+<h4 align="center">Prediction markets that close the second the answer is on-chain.</h4>
+
+<p align="center">
+  <a href="https://reactive.network"><img src="https://img.shields.io/badge/Reactive_Network-Omni-ff5a1f?style=flat-square" alt="Reactive Network Omni"></a>
+  <img src="https://img.shields.io/badge/track-Every_Second_Counts-1c1e1c?style=flat-square" alt="Track">
+  <a href="JUDGE.md"><img src="https://img.shields.io/badge/live_loops-40%2F40-4ade80?style=flat-square" alt="40 of 40 live loops"></a>
+  <a href="JUDGE.md"><img src="https://img.shields.io/badge/median_close-2_s-ff5a1f?style=flat-square" alt="Median close 2 s"></a>
+  <a href="#deployed-contracts"><img src="https://img.shields.io/badge/Sourcify-7%2F7_verified-4ade80?style=flat-square" alt="7 of 7 contracts verified on Sourcify"></a>
+  <a href="https://github.com/thebunnygoyal/bellwether/actions/workflows/ci.yml"><img src="https://github.com/thebunnygoyal/bellwether/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-a4a8a5?style=flat-square" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://bellwether-phantom2911s-projects.vercel.app"><b>Live app</b></a> •
+  <a href="https://youtu.be/ngpz7lxhNdI"><b>Video (2:18)</b></a> •
+  <a href="#check-it-in-two-minutes">Check it in two minutes</a> •
+  <a href="#for-judges">For judges</a> •
+  <a href="#how-it-works">How it works</a> •
+  <a href="#proof">Proof</a>
+</p>
+
+**The problem:** a prediction market stays open after its answer is already on-chain. A bot reads the answer, buys the winning side at the old price, and the liquidity providers pay for it.
+
+**Bellwether's fix:** a Reactive contract closes the market about 2 seconds after the answer lands, and every order waits 5 seconds before it fills. An order placed after the answer is refunded instead of paid.
+
+We ran the same sniper bot against both kinds of market on testnet:
+
+| | Instant market | Bellwether market |
+|---|---|---|
+| Sniper buys the winning side right after the answer | 20/20 filled | **20/20 refunded** |
+| Taken from LPs | **822.41 tUSD** | **0.00 tUSD** |
+| Answer on Base → market closed on Unichain | | **p50 2 s, p99 3 s** |
+
+No keeper bot, no server, no admin key. The answer is a Chainlink `AnswerUpdated` log on Base Sepolia, the decision runs in `react()` on Reactive Lasna, and the close lands on Unichain Sepolia, where payouts go through Gnosis Conditional Tokens, the same contracts Polymarket settles on.
+
+## Check it in two minutes
+
+No install. You need a browser wallet with a little Base Sepolia ETH.
+
+1. Open **[bellwether-phantom2911s-projects.vercel.app/app/race](https://bellwether-phantom2911s-projects.vercel.app/app/race)** and connect.
+2. Pick a market and press **Push the price across**. The clock starts when your Base transaction lands.
+3. Watch three nodes light up: answer on Base, `react()` on Lasna, market closed on Unichain. Each links to its transaction.
+4. Open the closed market and press **Verify**: the page fetches the original Base log, re-runs the rule in your browser and checks the hub receipt and the CTF payout.
+
+No wallet? [JUDGE.md](JUDGE.md) lists all 40 benchmark loops, three transactions each, generated from chain data.
+
+## For judges
+
+| Criterion | Where to look |
+|---|---|
+| **Execution** | One loop: [Base answer](https://sepolia.basescan.org/tx/0xc54c3193d5277b93c638a6b475cd4bc19aba3b28be6a1740f09dd9f681c1a9a6) → [`react()` on Lasna](https://lasna.reactscan.net/tx/0x4525570f4a0fd120c43b73e6cce420c206a33b75255eb6b5953d80de59fbffab) → [`resolve()` on Unichain](https://sepolia.uniscan.xyz/tx/0x7fadd3d046b3ae1826a65ff5445d2ea19ec6de03c73f7bb3c051acd09e80126c), with the sniper's order [refunded](https://sepolia.uniscan.xyz/tx/0x5d3498f6c283b3eb191a8596eb5b0c6d3ce71dfb23f2e2d112fff55e6988143b). All 40 in [JUDGE.md](JUDGE.md). 7/7 contracts verified on Sourcify. |
+| **Integration** | The reactive contract decides the outcome. [`BellwetherResolver`](contracts/src/reactive/BellwetherResolver.sol) subscribes at runtime from inside `react()` when a market opens, evaluates each market's rule on the log, resolves NO by Cron at the deadline, and resends any close that gets no receipt in 45 s. Remove it and nothing closes. |
+| **Usefulness** | Last-second sniping drains LPs on every on-chain-resolved market. Measured: 822.41 tUSD lost on instant markets vs 0.00 on Bellwether, same bot, 20 rounds each. |
+| **Craft** | 44 contract tests incl. fuzzing and invariants over 25,600 random calls; CI runs them with a gas snapshot and Slither. The live app reads chain data only, no backend. [Limits](#limits) are stated. |
+
+## Key features
+
+- **Any on-chain event is an answer.** A market names a chain, a contract, an event, one field, a comparison and a threshold. Chainlink's `AnswerUpdated` works as-is.
+- **Runtime subscriptions.** When a market opens, the resolver calls `SYSTEM.subscribe()` from inside `react()`. Markets on the same event share one subscription.
+- **Anti-sniping order delay.** Buys and sells queue for `orderDelay` seconds. If the answer lands first, the order is refunded. Matured orders settle in FIFO order on the next trade.
+- **Deadlines without a bot.** Reactive's own Cron resolves NO after the deadline plus 20 s.
+- **Receipts and retries.** The hub's `MarketResolved` event is the receipt. A close that isn't acknowledged within 45 s is sent again, up to 4 times, and the hub ignores duplicates.
+- **A cheap clock.** A slow Cron tick (about every 17 min) is always on. The 10 s tick turns on only near deadlines or while a close waits for its receipt. That cut idle cost from ~120 to ~1.2 lREACT a day.
+- **Standard payouts.** Positions are Gnosis CTF ERC-1155 tokens, so winners redeem with `redeemPositions` like on any CTF market.
+
+The app is built around checking those claims: **Race lab** times a close live, **Verify** re-checks any close from raw chain data, **Replay** plays one back block by block on three lanes, **Proof** lists all 40 benchmark rounds, and **Observatory** charts every loop the network ran for Bellwether. **Autopilot**, a second reactive contract, keeps rolling ETH/USD rounds open on the real Chainlink feed with no server.
+
+## Screens
+
+- **Overview.** Autopilot rounds, close time for every round, sniper outcomes, open markets.
+- **Market.** Live feed vs the market's line, odds, trade ticket with a live quote.
+- **Race lab.** Fire an answer on Base and time the close on Unichain.
+- **Proof.** 40 live rounds, every transaction linked.
+- **Autopilot.** Chainlink ETH/USD against every round's line, live and closed.
+- **Verify.** A closed market re-checked against the raw Base log, 9 of 9 checks.
+- **Markets.** Odds, rule, delay and countdown on every card.
+- **New market.** Four steps with a live preview. The delay slider marks the slowest measured close.
+- **Observatory.** 75 loops measured from chain data, network health, what the resolver listens to.
+- **Portfolio.** The benchmark sniper's wallet: 20 closed rounds, 911 tUSD to redeem.
+- **Replay.** Market #12 at +2.1 s: the answer on Base, <code>react()</code> on Lasna, the close on Unichain, and order #3 about to be refunded.
+- **Docs.** The close loop, SDK, MCP tools, rule format, embeds and every contract.
+
+## How it works
+
+<p align="center"><img src="docs/architecture.svg" alt="Architecture: Base Sepolia origin, Reactive Lasna resolver and Autopilot, Unichain Sepolia hub, CTF and maker, and the web app, SDK, MCP server and embeds built on top" width="100%"></p>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant T as Trader
+    participant H as BellwetherHub<br/>(Unichain Sepolia)
+    participant R as BellwetherResolver<br/>(Reactive Lasna)
+    participant F as Price feed<br/>(Base Sepolia)
+    T->>H: createMarket(rule, deadline, liquidity, delay)
+    H-->>R: MarketCreated
+    R->>R: SYSTEM.subscribe(rule's event)
+    T->>H: buy YES (queued for 5 s)
+    F-->>R: AnswerUpdated(4,100)
+    R->>R: react(): does the rule hold?
+    R->>H: callback resolve(YES, origin tx, log index)
+    H->>H: stop trading, refund queued orders, CTF.reportPayouts
+    H-->>R: MarketResolved (receipt)
+    Note over R,H: No answer by the deadline: Cron resolves NO.<br/>No receipt in 45 s: the resolver sends the close again.
+```
+
+1. **Open.** `createMarket` on the hub sets the rule, prepares a CTF condition with the hub as oracle, and seeds a constant-product pool over YES/NO.
+2. **Subscribe.** The resolver sees `MarketCreated` and subscribes to that market's event at runtime.
+3. **Trade.** Orders queue for the market's delay, then fill at the pool price.
+4. **Answer.** The first matching log before the deadline makes the resolver request `resolve(YES)`. The request carries the origin tx hash, log index and block, so anyone can check it later.
+5. **No answer.** Cron resolves NO after the deadline plus 20 s of grace.
+6. **Redeem.** Winners call `redeemPositions` on the CTF.
+
+**Autopilot.** `BellwetherAutopilot` on Lasna watches the hub for its own rounds (`MarketCreated` filtered on the maker as creator) and for `MarketResolved`. When a round closes, or a Cron tick finds fewer than 2 open, it subscribes to Chainlink `AnswerUpdated` on Base, takes the next print and sends `openRound(price, side)` to `AutopilotMaker` on Unichain, which seeds the new market with 200 tUSD and recycles finished rounds' liquidity. The resolver then closes the round like any other market.
+
+## Proof
+
+40 live rounds on Base Sepolia → Lasna → Unichain Sepolia, 0 failures. Every number below comes from block timestamps. [JUDGE.md](JUDGE.md) is generated from chain data and lists every transaction.
+
+| Metric | Result |
+|---|---|
+| Answer on Base → market closed on Unichain | **p50 2 s**, p90 3 s, p99 3 s |
+| Same, wall clock seen by the bot | p50 3.38 s |
+| Sniper on instant markets | 20/20 filled, LPs lost 822.41 tUSD |
+| Sniper on Bellwether markets | 20/20 refunded, LPs lost 0.00 tUSD |
+| Sniper reaction time | sends a median 331 ms after seeing the Base receipt |
+
+The order delay has to outlast the slowest close. Measured p99 is 3 s, so 5 s is enough. On Reactive's previous ~7 s blocks the same loop would need a delay of roughly 12 s.
+
+An earlier deployment (v1, 42 rounds, 863.53 vs 0.00 tUSD) is kept in [`results/JUDGE-v1.md`](results/JUDGE-v1.md). v2 replaced it after we measured the resolver's idle cost.
+
+### Deployed contracts
+
+| Contract | Chain | Address |
+|---|---|---|
+| BellwetherResolver (reactive) | Reactive Lasna | [`0xe7EB…504B`](https://lasna.reactscan.net/address/0xe7EB5fBc393c49162f2Bc4a0dE14622AE622504B) |
+| BellwetherHub (callback, CTF oracle) | Unichain Sepolia | [`0x4814…A524`](https://sepolia.uniscan.xyz/address/0x4814c84150eF734AC9d2Df3567001811F7EaA524) |
+| ConditionalTokens (Gnosis, unmodified) | Unichain Sepolia | [`0x1eCE…8471`](https://sepolia.uniscan.xyz/address/0x1eCE5c961BB5E6Ba7CAFce0C5Dea8F5FDD158471) |
+| TestUSD (collateral, 1,000/h faucet) | Unichain Sepolia | [`0xee1a…C630`](https://sepolia.uniscan.xyz/address/0xee1a5B5cacDb700e05f37e4B3ee70aEedA3aC630) |
+| DemoFeed (emits Chainlink `AnswerUpdated`) | Base Sepolia | [`0xee1a…C630`](https://sepolia.basescan.org/address/0xee1a5B5cacDb700e05f37e4B3ee70aEedA3aC630) |
+| BellwetherAutopilot (reactive, opens rounds) | Reactive Lasna | [`0x1Fe0…b563`](https://lasna.reactscan.net/address/0x1Fe06D3D41c3c9C172580d91742949B0D718b563) |
+| AutopilotMaker (callback, seeds rounds) | Unichain Sepolia | [`0x773E…6D2F`](https://sepolia.uniscan.xyz/address/0x773Ece73f55aE23a0789cD0BE432f9Cd84146D2F) |
+| Chainlink ETH/USD aggregator (real) | Base Sepolia | [`0xa24A…e7a3`](https://sepolia.basescan.org/address/0xa24A68DD788e1D7eb4CA517765CFb2b7e217e7a3) |
+
+All seven Bellwether contracts (everything above except the Chainlink aggregator) are verified on [Sourcify](https://sourcify.dev) (exact match).
+
+## Extras: SDK, MCP server, embeds
+
+**SDK** ([packages/sdk](packages/sdk)). Not on npm; install from GitHub:
+
+```bash
+pnpm add "github:thebunnygoyal/bellwether#main&path:/packages/sdk" viem
+```
+
+```ts
+import { createBellwether, priceAbove, TESTNET } from "@bellwether/sdk";
+
+const lc = createBellwether({ wallet });            // wallet is optional for reads
+const { id } = await lc.createMarket({
+  spec: priceAbove(TESTNET.base.chainlinkEthUsd, 4000),
+  deadline: new Date(Date.now() + 6 * 3600_000),
+  liquidity: 200,
+  orderDelay: 5,
+  question: "Will ETH/USD on Base Sepolia print above $4,000 in 6 hours?",
+});
+const r = await lc.buy(id, "YES", 10);           // queued for 5 s
+lc.watch((e) => console.log(e.type), { marketId: id });
+const check = await lc.explainResolution(12);     // { verdict: "verified", checks: [...] }
+```
+
+**MCP server** ([packages/mcp](packages/mcp)). Read-only by default:
+
+```bash
+claude mcp add bellwether -- bun /absolute/path/to/bellwether/packages/mcp/src/index.ts
+```
+
+Tools: `list_markets`, `get_market`, `quote`, `explain_resolution`. With `-e BELLWETHER_PRIVATE_KEY=0x…` (testnet key) it adds `create_market`, `buy` and `settle_order`, each capped by `BELLWETHER_MAX_TUSD`. Ask it "How did market 12 close? Check it against the chain."
+
+**Embed** any market:
+
+```html
+<iframe src="https://bellwether-phantom2911s-projects.vercel.app/embed/92" width="380" height="200" style="border:0;border-radius:16px"></iframe>
+```
+
+## Run it locally
+
+Requirements: [Foundry](https://book.getfoundry.sh), [Bun](https://bun.sh), and a testnet-only key funded with Base and Unichain Sepolia ETH.
+
+```bash
+git clone --recursive https://github.com/thebunnygoyal/bellwether && cd bellwether
+cp .env.example .env                       # add PRIVATE_KEY
+```
+
+```bash
+cd contracts && forge test                 # 44 tests: unit, fuzz, invariants
+```
+
+```bash
+scripts/deploy.sh                          # buys lREACT, deploys to 3 chains, wires them up
+```
+
+```bash
+cd bots && bun install && bun src/seed.ts && bun src/bench.ts 40   # live benchmark
+```
+
+```bash
+cd web && bun install && bun scripts/sync.ts && bun run dev        # dashboard on :5173
+```
+
+```bash
+cd packages/sdk && bun install && bun test   # 14 tests, live reads + dry-run writes
+cd ../mcp && bun install && bun test         # 7 tests, real server over stdio
+```
+
+## Repository
+
+| Path | What |
+|---|---|
+| [`contracts/src/reactive/BellwetherResolver.sol`](contracts/src/reactive/BellwetherResolver.sol) | Reactive contract: runtime subscriptions, rule checks, Cron deadlines, receipts and retries |
+| [`contracts/src/unichain/BellwetherHub.sol`](contracts/src/unichain/BellwetherHub.sol) | Markets, delayed order book over a CPMM, CTF oracle, Reactive callback |
+| [`contracts/src/reactive/BellwetherAutopilot.sol`](contracts/src/reactive/BellwetherAutopilot.sol) | Reactive contract that opens rolling Chainlink rounds, following the feed only while it needs a price |
+| [`contracts/src/unichain/AutopilotMaker.sol`](contracts/src/unichain/AutopilotMaker.sol) | Callback that opens each round, writes its question and recycles finished rounds |
+| [`contracts/src/shared/Predicate.sol`](contracts/src/shared/Predicate.sol) | How a market reads its answer from one log |
+| [`contracts/src/base/DemoFeed.sol`](contracts/src/base/DemoFeed.sol) | Price feed that emits Chainlink's exact `AnswerUpdated` event |
+| [`contracts/src/ctf/CTF.sol`](contracts/src/ctf/CTF.sol) | Gnosis Conditional Tokens, upstream and unmodified (solc 0.5.17) |
+| [`contracts/test/Bellwether.t.sol`](contracts/test/Bellwether.t.sol) | 26 tests incl. fuzzing; replays the loop with a mock system contract |
+| [`contracts/test/Autopilot.t.sol`](contracts/test/Autopilot.t.sol) | 14 tests: the Autopilot loop end to end, caps, pause, callback gas |
+| [`contracts/test/HubInvariant.t.sol`](contracts/test/HubInvariant.t.sol) | Invariants over 25,600 random calls: hub stays solvent, each market resolves once, refunds never exceed deposits |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI: forge test with submodules, gas snapshot, web build, SDK and MCP tests, Slither report |
+| [`bots/src/bench.ts`](bots/src/bench.ts) | Live benchmark: fire answers, race a sniper, record every tx |
+| [`bots/src/judge.ts`](bots/src/judge.ts) | Generates JUDGE.md from chain data |
+| [`packages/sdk/`](packages/sdk) | `@bellwether/sdk`: typed viem client, spec builders, event stream, `explainResolution` |
+| [`packages/mcp/`](packages/mcp) | `bellwether-mcp`: MCP server for AI agents (stdio) |
+| [`web/`](web/) | Landing page and dashboard (Vite, React, viem). Reads chain data directly, no backend |
+| [`web/src/lib/verify.ts`](web/src/lib/verify.ts) | In-browser re-check of a closed market against Base, Lasna and Unichain |
+| [`web/src/lib/observatory.ts`](web/src/lib/observatory.ts) | Observatory data: resolver logs and balance history on Lasna, loop times from Base and Unichain |
+| [`web/src/lib/replay.ts`](web/src/lib/replay.ts) | Replay data: one close rebuilt from Base, Lasna and Unichain blocks and logs |
+| [`web/src/lib/activity.ts`](web/src/lib/activity.ts) | Activity feed: one shared poller over hub events in 999-block windows |
+
+## Limits
+
+- Testnet prototype: test tokens, a demo feed anyone can move (up to 30% per push), and unaudited contracts.
+- A rule reads one field of one event. A ratio, such as a price from AMM reserves, needs a contract that emits the derived value.
+- An answer that lands within 20 s after the deadline can still resolve YES if it reaches Reactive first. Trading has already stopped by then.
+- `topic1 = 0` means "any", so a rule can't filter on a literal zero topic.
+- Every event delivered to a reactive contract costs lREACT. On Dec 2 the resolver burned 24.7 lREACT a day: about two thirds went to the 10 s Cron, which runs for the last 20 minutes before each deadline (1,053 ticks that day, mostly for 2-hour Autopilot rounds), and the rest to Chainlink prints and the slow Cron. Autopilot rounds now last 12 hours, one at a time. The Observatory shows the live figure.
+- On Dec 3 the burn rose again, to about 25 lREACT a day from 05:00 UTC, with no deadline near and only ~5 Chainlink prints an hour. Lasna billed the resolver 0.0156 lREACT about 75 times an hour instead of ~9. The cause isn't visible through the public RPC yet.
+- The resolver never unsubscribes from a source once its markets close. Adding that needs a new resolver, and the hub accepts callbacks from one fixed resolver address, so it would also mean a new hub and new market ids.
+
+## Built with
+
+[Reactive Network](https://reactive.network) ([`reactive-lib`](https://github.com/Reactive-Network/reactive-lib)) · [Gnosis Conditional Tokens](https://github.com/gnosis/conditional-tokens-contracts) · [OpenZeppelin](https://github.com/OpenZeppelin/openzeppelin-contracts) · [Foundry](https://github.com/foundry-rs/foundry) · [viem](https://viem.sh) · [Vite](https://vite.dev) + [React](https://react.dev)
+
+Built during the [Reactive Omni Buildathon](https://dorahacks.io/hackathon/reactive-omni-buildathon/detail).
+
+## License
+
+[MIT](LICENSE). The Gnosis Conditional Tokens contracts under `contracts/lib/conditional-tokens` keep their own LGPL-3.0 license.

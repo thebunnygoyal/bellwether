@@ -1,0 +1,13 @@
+.env
+.gstack/
+node_modules/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+dist/
+IDEA.md
+.vercel
+.env*
+!.env.example
+ops/
+!packages/sdk/dist/
