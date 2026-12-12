@@ -1202,7 +1202,6 @@ body.lx-body {
 }
 @keyframes lx-rise {
   from {
-    opacity: 0;
     transform: translateY(10px);
   }
 }
