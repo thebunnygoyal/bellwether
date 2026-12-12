@@ -136,7 +136,7 @@ const check = await lc.explainResolution(12); // "verified"`}</Code>
         </div>
         <div className="card">
           <h3>Embed a market</h3>
-          <Code>{`<iframe src="https://bellwether-phantom2911s-projects.vercel.app/embed/92"
+          <Code>{`<iframe src="https://bellwether-neon.vercel.app/embed/92"
   width="380" height="200"
   style="border:0;border-radius:16px"></iframe>`}</Code>
           <span className="foot-note">Live prices, countdown and outcome. Every market page has its own snippet.</span>

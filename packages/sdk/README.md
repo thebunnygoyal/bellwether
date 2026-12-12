@@ -1,6 +1,6 @@
 # @bellwether/sdk
 
-TypeScript client for [Bellwether](https://bellwether-phantom2911s-projects.vercel.app) markets on Unichain Sepolia, built on viem. Read markets, quote, trade, open markets on any event, stream hub events, and re-check any close against raw Base, Lasna and Unichain data.
+TypeScript client for [Bellwether](https://bellwether-neon.vercel.app) markets on Unichain Sepolia, built on viem. Read markets, quote, trade, open markets on any event, stream hub events, and re-check any close against raw Base, Lasna and Unichain data.
 
 ## Install
 

@@ -4,7 +4,7 @@ import { Mark } from "../components/viz";
 import { fetchMarket, marketTitle, type Market } from "../lib/markets";
 import "./embed.css";
 
-const APP = "https://bellwether-phantom2911s-projects.vercel.app";
+const APP = "https://bellwether-neon.vercel.app";
 
 /** Compact live market card for iframes: /embed/:id */
 export default function Embed() {

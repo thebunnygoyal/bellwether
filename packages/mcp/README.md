@@ -1,6 +1,6 @@
 # bellwether-mcp
 
-An MCP server that lets an AI agent work with [Bellwether](https://bellwether-phantom2911s-projects.vercel.app) prediction markets: list them, quote trades, check how any market closed against raw chain data, and (with a testnet key) open markets and trade. Runs over stdio. Testnet only.
+An MCP server that lets an AI agent work with [Bellwether](https://bellwether-neon.vercel.app) prediction markets: list them, quote trades, check how any market closed against raw chain data, and (with a testnet key) open markets and trade. Runs over stdio. Testnet only.
 
 ## Tools
 

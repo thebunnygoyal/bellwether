@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://bellwether-phantom2911s-projects.vercel.app"><img src="docs/logo.svg" alt="Bellwether" width="88"></a>
+  <a href="https://bellwether-neon.vercel.app"><img src="docs/logo.svg" alt="Bellwether" width="88"></a>
 </p>
 
 <h1 align="center">Bellwether</h1>
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://bellwether-phantom2911s-projects.vercel.app"><b>Live app</b></a> •
+  <a href="https://bellwether-neon.vercel.app"><b>Live app</b></a> •
   <a href="https://drive.google.com/file/d/1QMMrkqtg0FmeNyJMQ_EBtqZ8vNSkxA6H/view"><b>Watch the walkthrough (2:26)</b></a> •
   <a href="#check-it-in-two-minutes">Check it in two minutes</a> •
   <a href="#for-judges">For judges</a> •
@@ -43,7 +43,7 @@ No keeper bot, no server, no admin key. The answer is a Chainlink `AnswerUpdated
 
 No install. You need a browser wallet with a little Base Sepolia ETH.
 
-1. Open **[bellwether-phantom2911s-projects.vercel.app/app/race](https://bellwether-phantom2911s-projects.vercel.app/app/race)** and connect.
+1. Open **[bellwether-neon.vercel.app/app/race](https://bellwether-neon.vercel.app/app/race)** and connect.
 2. Pick a market and press **Push the price across**. The clock starts when your Base transaction lands.
 3. Watch three nodes light up: answer on Base, `react()` on Lasna, market closed on Unichain. Each links to its transaction.
 4. Open the closed market and press **Verify**: the page fetches the original Base log, re-runs the rule in your browser and checks the hub receipt and the CTF payout.
@@ -184,7 +184,7 @@ Tools: `list_markets`, `get_market`, `quote`, `explain_resolution`. With `-e BEL
 **Embed** any market:
 
 ```html
-<iframe src="https://bellwether-phantom2911s-projects.vercel.app/embed/92" width="380" height="200" style="border:0;border-radius:16px"></iframe>
+<iframe src="https://bellwether-neon.vercel.app/embed/92" width="380" height="200" style="border:0;border-radius:16px"></iframe>
 ```
 
 ## Run it locally

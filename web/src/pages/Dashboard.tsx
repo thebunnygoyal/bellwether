@@ -988,7 +988,7 @@ function MarketDetail() {
 
 function EmbedCard({ id }: { id: number }) {
   const [copied, setCopied] = useState(false);
-  const code = `<iframe src="https://bellwether-phantom2911s-projects.vercel.app/embed/${id}" width="380" height="200" style="border:0;border-radius:16px" title="Bellwether market #${id}"></iframe>`;
+  const code = `<iframe src="https://bellwether-neon.vercel.app/embed/${id}" width="380" height="200" style="border:0;border-radius:16px" title="Bellwether market #${id}"></iframe>`;
   return (
     <div className="card">
       <div className="card-head">
