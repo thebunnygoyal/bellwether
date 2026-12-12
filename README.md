@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://bellwether-phantom2911s-projects.vercel.app"><b>Live app</b></a> •
-  <a href="https://youtu.be/ngpz7lxhNdI"><b>Video (2:18)</b></a> •
+  <a href="https://drive.google.com/file/d/1QMMrkqtg0FmeNyJMQ_EBtqZ8vNSkxA6H/view"><b>Watch the walkthrough (2:26)</b></a> •
   <a href="#check-it-in-two-minutes">Check it in two minutes</a> •
   <a href="#for-judges">For judges</a> •
   <a href="#how-it-works">How it works</a> •
