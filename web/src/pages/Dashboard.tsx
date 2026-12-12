@@ -401,7 +401,7 @@ function Overview() {
               <I n="ne" s={12} />
             </span>
           </div>
-          <div className="kpi-num">{markets ? open.length : "…"}</div>
+          <div className="kpi-num">{markets ? open.length : <span className="kpi-load" />}</div>
           <div className="kpi-dots">
             {open.slice(0, 12).map((m) => (
               <i key={m.id} style={{ ["--p" as string]: m.yesPrice }} title={qText(m)} />
@@ -413,7 +413,7 @@ function Overview() {
             <span>Closed by Reactive</span>
             <span className="kpi-chip">{resolved.length ? `${Math.round((yes / resolved.length) * 100)}% YES` : "–"}</span>
           </div>
-          <div className="kpi-num">{markets ? resolved.length : "…"}</div>
+          <div className="kpi-num">{markets ? resolved.length : <span className="kpi-load" />}</div>
           <div className="kpi-split">
             <i className="y" style={{ flexGrow: yes || 0.001 }} />
             <i className="n" style={{ flexGrow: resolved.length - yes || 0.001 }} />

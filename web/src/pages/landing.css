@@ -41,7 +41,7 @@ body.lx-body {
   position: sticky;
   top: 12px;
   z-index: 20;
-  animation: lx-fade 0.8s ease both;
+  animation: lx-fade 0.25s ease both;
 }
 .nbox {
   display: inline-flex;
@@ -122,7 +122,7 @@ body.lx-body {
   overflow: hidden;
   background: radial-gradient(circle at 50% 8%, rgba(255, 90, 31, 0.62), rgba(255, 90, 31, 0.16) 46%, rgba(255, 90, 31, 0.02) 72%),
     #1a1412;
-  animation: lx-scale 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: lx-scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .hring.center .glow {
   position: absolute;
@@ -206,9 +206,8 @@ body.lx-body {
 .rot-i {
   grid-area: 1 / 1;
   opacity: 0;
-  transform: translateY(0.35em);
-  filter: blur(6px);
-  transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.55s ease;
+  transform: translateY(0.15em);
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .rot-i.on {
   opacity: 1;
@@ -489,7 +488,7 @@ body.lx-body {
   letter-spacing: -0.035em;
 }
 .lx-words .w {
-  color: var(--k-ink-4);
+  color: var(--k-ink-2);
   transition: color 0.35s ease;
 }
 .lx-words .w.on {
@@ -1199,13 +1198,12 @@ body.lx-body {
 
 /* ---------- motion ---------- */
 .rise {
-  animation: lx-rise 1s var(--d, 0ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: lx-rise 0.45s var(--d, 0ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes lx-rise {
   from {
     opacity: 0;
-    transform: translateY(28px);
-    filter: blur(8px);
+    transform: translateY(10px);
   }
 }
 @keyframes lx-fade {
